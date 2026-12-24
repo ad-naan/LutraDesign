@@ -13,6 +13,9 @@ WINDOWS = "LutraDesign-Windows-x64.exe"
 MAC = "LutraDesign.app/Contents/MacOS/LutraDesign"
 FILES = {WINDOWS, MAC, "LutraDesign.app/Contents/Info.plist", "先读我.txt",
          "THIRD_PARTY_NOTICES.txt", "Team.lutradesign.json", "LutraDesign.team.json"}
+STEPS = {"01-安装智能体连接器": b"guided-setup", "02-打开Figma插件目录": b"plugin-folder",
+         "03-检查连接": b"connection-check"}
+FILES.update(name + ext for name in STEPS for ext in (".cmd", ".command"))
 
 
 def run(home, exe, cmd, data=None):
@@ -34,6 +37,10 @@ def install(kit, home):
     with ZipFile(kit) as z:
         assert len(z.namelist()) == len(FILES) and set(z.namelist()) == FILES
         assert z.getinfo(MAC).external_attr >> 16 & 0o111
+        for name, action in STEPS.items():
+            assert action in z.read(name + ".cmd")
+            assert action in z.read(name + ".command")
+            assert z.getinfo(name + ".command").external_attr >> 16 & 0o111
         assert z.read(WINDOWS) == (ROOT / "dist" / WINDOWS).read_bytes()
         assert z.read(MAC) == (ROOT / "build" / MAC).read_bytes()
         z.extractall(home / "installer")

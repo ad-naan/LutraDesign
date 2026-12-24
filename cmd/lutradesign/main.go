@@ -25,7 +25,7 @@ import (
 var version = figma.Version
 
 const activationNotice = "自动连接 Codex，保留正在进行的对话，并尝试在当前 Figma 文件里启动 LutraDesign Local。"
-const welcome = "自动配置 Codex，保留当前对话。\n\n如果已打开 Figma 设计文件，将尝试在桌面菜单中导入并启动 LutraDesign Local。也可以稍后打开文件，直接在 Codex 说出设计需求。"
+const welcome = "选择连接方式\n\n通用 MCP（推荐）：支持本地 stdio 的智能体均可使用。安装后手动添加服务，无需 Codex。\n\nCodex 自动配置：仅在使用 Codex 时选择。将写入 Codex 配置，并尝试启动 Figma 插件。"
 const firstUse = "\n\n在 Figma 桌面版打开设计文件，选择插件 → 开发 → 从清单导入插件。随后运行 LutraDesign Local。\n\n"
 
 func probe(path string) error {
@@ -87,7 +87,7 @@ func activationMessage(r desktop.Result) string {
 func main() {
 	if len(os.Args) > 1 && !strings.HasPrefix(os.Args[1], "-psn_") {
 		switch os.Args[1] {
-		case "portable-setup", "plugin-folder", "connection-check":
+		case "guided-setup", "portable-setup", "plugin-folder", "connection-check":
 			if err := portable(os.Args[1]); err != nil {
 				fmt.Fprintln(os.Stderr, err)
 				os.Exit(1)
@@ -203,7 +203,16 @@ func main() {
 		notify("无法打开用户目录，请检查本机权限或联系管理员。")
 		return
 	}
+	local := setup.Paths{Home: paths.Home, Codex: filepath.Join(paths.Home, ".lutradesign")}
+	if local.Installed() && (paths.Codex == local.Codex || !paths.Installed()) {
+		manageLocal(local)
+		return
+	}
 	action := choose(paths.Installed())
+	if action == "mcp" {
+		installLocal(local)
+		return
+	}
 	if action == "" {
 		return
 	}

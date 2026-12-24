@@ -62,7 +62,7 @@ def notices():
 
 
 def shortcuts(platform):
-    steps = {"01-安装智能体连接器": "portable-setup",
+    steps = {"01-安装智能体连接器": "guided-setup",
              "02-打开Figma插件目录": "plugin-folder",
              "03-检查连接": "connection-check"}
     files = {}

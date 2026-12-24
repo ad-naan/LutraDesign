@@ -15,9 +15,24 @@ func dialog(text, buttons string) string {
 	return strings.TrimSpace(string(out))
 }
 func notify(text string) { dialog(text, `{"完成"}`) }
+
+// Button labels are fixed application strings, never user input.
+func localChoice(text, first, second string) int {
+	switch dialog(text, `{"`+first+`","`+second+`","取消"}`) {
+	case first:
+		return 1
+	case second:
+		return 2
+	}
+	return 0
+}
+
 func choose(installed bool) string {
 	if !installed {
-		if dialog(welcome, `{"安装","取消"}`) == "安装" {
+		switch dialog(welcome, `{"安装通用 MCP","自动配置 Codex","取消"}`) {
+		case "安装通用 MCP":
+			return "mcp"
+		case "自动配置 Codex":
 			return "install"
 		}
 		return ""

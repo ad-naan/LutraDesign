@@ -15,10 +15,25 @@ func dialog(text string, flags uintptr) uintptr {
 }
 
 func notify(text string) { dialog(text, 0x40) }
+func localChoice(text, first, second string) int {
+	switch dialog(text+"\n\n是："+first+"　　否："+second+"　　取消：退出", 0x23) {
+	case 6:
+		return 1
+	case 7:
+		return 2
+	}
+	return 0
+}
+
 func choose(installed bool) string {
 	if !installed {
-		if dialog(welcome+"\n\n点击「确定」开始安装。", 0x41) == 1 {
-			return "install"
+		switch dialog(welcome+"\n\n是：安装通用 MCP　　否：自动配置 Codex　　取消：退出", 0x23) {
+		case 6:
+			return "mcp"
+		case 7:
+			if dialog("确认自动配置 Codex？\n"+activationNotice, 0x41) == 1 {
+				return "install"
+			}
 		}
 		return ""
 	}
