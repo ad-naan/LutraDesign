@@ -2,10 +2,10 @@ package desktop
 
 import (
 	"context"
+	"lutradesign/internal/setup"
 	"net/http/httptest"
 	"strings"
 	"testing"
-	"lutradesign/internal/setup"
 )
 
 func TestSetupPage(t *testing.T) {
@@ -45,8 +45,10 @@ func TestSetupPage(t *testing.T) {
 	}
 }
 func TestMonitorInstalled(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
 	var state string
-	monitor(context.Background(), setup.Paths{}, "v", func() string { return "ready" }, func(v string) { state = v })
+	monitor(ctx, setup.Paths{}, "v", func() string { return "ready" }, func(v string) { state = v; cancel() })
 	if state != "ready" {
 		t.Fatal(state)
 	}

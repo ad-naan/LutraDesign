@@ -7,7 +7,6 @@ import (
 	"encoding/json"
 	"errors"
 	"html/template"
-	"net"
 	"net/http"
 	"os/exec"
 	"path/filepath"
@@ -23,9 +22,13 @@ import (
 //go:embed guide.html
 var guideHTML string
 
+//go:embed guide-icons.png
+var guideIcons []byte
+
 type guide struct {
 	status atomic.Value
-	last   atomic.Int64
+	config string
+	reveal func() error
 }
 
 func (g *guide) handler(addr, token, version, path string, mac bool) (http.Handler, error) {
@@ -35,20 +38,36 @@ func (g *guide) handler(addr, token, version, path string, mac bool) (http.Handl
 		return nil, err
 	}
 	if err = t.Execute(&page, struct {
-		Version, Manifest, Nonce string
-		Mac                      bool
-	}{version, path, token, mac}); err != nil {
+		Version, Manifest, Nonce, Config string
+		Mac                              bool
+	}{version, path, token, g.config, mac}); err != nil {
 		return nil, err
 	}
 	prefix := "/" + token + "/"
-	g.last.Store(time.Now().Unix())
+
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		w.Header().Set("Referrer-Policy", "no-referrer")
 		w.Header().Set("X-Content-Type-Options", "nosniff")
-		w.Header().Set("Content-Security-Policy", "default-src 'none'; style-src 'nonce-"+token+"'; script-src 'nonce-"+token+"'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
+		w.Header().Set("Content-Security-Policy", "default-src 'none'; style-src 'nonce-"+token+"'; script-src 'nonce-"+token+"'; connect-src 'self'; img-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
+		expected := "http://" + addr
+		if mac {
+			expected = "wails://" + addr
+		}
 		origin := r.Header.Get("Origin")
-		if r.Host != addr || r.Method != "GET" || (origin != "" && origin != "http://"+addr) || r.URL.RawQuery != "" {
+		if r.Host != addr || (origin != "" && origin != expected && !(mac && origin == "null")) || r.URL.RawQuery != "" {
+			http.NotFound(w, r)
+			return
+		}
+		if r.Method == "POST" && r.URL.Path == prefix+"folder" && r.Header.Get("X-Guide") == token && r.ContentLength <= 0 && g.reveal != nil {
+			if err := g.reveal(); err != nil {
+				w.WriteHeader(http.StatusInternalServerError)
+				return
+			}
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
+		if r.Method != "GET" {
 			http.NotFound(w, r)
 			return
 		}
@@ -56,6 +75,9 @@ func (g *guide) handler(addr, token, version, path string, mac bool) (http.Handl
 		case prefix:
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")
 			w.Write(page.Bytes())
+		case prefix + "guide-icons.png":
+			w.Header().Set("Content-Type", "image/png")
+			w.Write(guideIcons)
 		case prefix + "state":
 			w.Header().Set("Content-Type", "application/json")
 			_ = json.NewEncoder(w).Encode(map[string]any{"state": g.status.Load()})
@@ -63,24 +85,8 @@ func (g *guide) handler(addr, token, version, path string, mac bool) (http.Handl
 			http.NotFound(w, r)
 			return
 		}
-		g.last.Store(time.Now().Unix())
-	}), nil
-}
 
-func openGuide(url string) error {
-	var cmd *exec.Cmd
-	switch runtime.GOOS {
-	case "darwin":
-		cmd = exec.Command("/usr/bin/open", url)
-	case "windows":
-		cmd = exec.Command("explorer.exe", url)
-	default:
-		return errors.New("unsupported system")
-	}
-	if err := cmd.Start(); err != nil {
-		return err
-	}
-	return cmd.Process.Release()
+	}), nil
 }
 
 // When an existing thread has not picked up the registration, ask Codex to
@@ -124,13 +130,13 @@ func watchRegistration(ctx context.Context, home, version string, check func() s
 func monitor(ctx context.Context, p setup.Paths, version string, check func() string, report func(string)) {
 	for ctx.Err() == nil {
 		state := check()
-		if state == "unavailable" {
+		if state == "unavailable" && p.Codex != "" {
 			report("connecting")
 			attempt, cancel := context.WithTimeout(ctx, 2*time.Minute)
 			err := watchRegistration(attempt, p.Codex, version, check, report)
 			cancel()
 			if err == nil {
-				return
+				continue
 			}
 			if ctx.Err() != nil {
 				return
@@ -144,9 +150,6 @@ func monitor(ctx context.Context, p setup.Paths, version string, check func() st
 			continue
 		}
 		report(state)
-		if state == "ready" {
-			return
-		}
 		select {
 		case <-ctx.Done():
 			return
@@ -155,9 +158,24 @@ func monitor(ctx context.Context, p setup.Paths, version string, check func() st
 	}
 }
 
-// Guide serves only the first-use page and a coarse authenticated pairing
-// result. It has no endpoint for reading files, issuing jobs or changing config.
-func Guide(p setup.Paths, version string) (bool, error) {
+func revealPlugin(path string) error {
+	var cmd *exec.Cmd
+	switch runtime.GOOS {
+	case "windows":
+		cmd = exec.Command("explorer.exe", "/select,", path)
+	case "darwin":
+		cmd = exec.Command("/usr/bin/open", "-R", path)
+	default:
+		return errors.New("unsupported system")
+	}
+	if err := cmd.Start(); err != nil {
+		return err
+	}
+	return cmd.Process.Release()
+}
+
+// Guide only exposes setup information, pairing state and a fixed folder action.
+func Guide(p setup.Paths, version, config string, codex bool) (bool, error) {
 	path, e := p.RegisteredCommand()
 	if e != nil {
 		return false, e
@@ -170,55 +188,36 @@ func Guide(p setup.Paths, version string) (bool, error) {
 		return false, e
 	}
 	check := func() string { return bridge.DesktopState(key, path) }
-	if check() == "ready" {
-		return true, nil
-	}
-	// Import or launch at installation time only if a design window is open.
-	// If Figma opens later the explicit connect tool handles the first use.
-	if _, err := launch.Open(context.Background(), p, ""); err == nil {
-		for i := 0; i < 6; i++ {
-			time.Sleep(250 * time.Millisecond)
-			if check() == "ready" {
-				return true, nil
+	if codex {
+		if check() == "ready" {
+			return true, nil
+		}
+		if _, err := launch.Open(context.Background(), p, ""); err == nil {
+			for i := 0; i < 6; i++ {
+				time.Sleep(250 * time.Millisecond)
+				if check() == "ready" {
+					return true, nil
+				}
 			}
 		}
 	}
-	listener, e := net.Listen("tcp4", "127.0.0.1:0")
-	if e != nil {
-		return false, e
-	}
-	defer listener.Close()
 	token := bridge.Key()
-	g := new(guide)
+	manifest := filepath.Join(p.PluginDir(), "manifest.json")
+	g := &guide{config: config, reveal: func() error { return revealPlugin(manifest) }}
 	g.status.Store("connecting")
-	host := listener.Addr().String()
-	h, e := g.handler(host, token, version, filepath.Join(p.PluginDir(), "manifest.json"), runtime.GOOS == "darwin")
+	host := "wails.localhost"
+	if runtime.GOOS == "darwin" {
+		host = "localhost"
+	}
+	h, e := g.handler(host, token, version, manifest, runtime.GOOS == "darwin")
 	if e != nil {
 		return false, e
 	}
-	server := http.Server{Handler: h, ReadHeaderTimeout: 3 * time.Second, WriteTimeout: 4 * time.Second, IdleTimeout: 5 * time.Second}
-	defer server.Close()
-	go server.Serve(listener)
-	if e = openGuide("http://" + host + "/" + token + "/"); e != nil {
-		return false, e
-	}
-	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Minute)
+	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	go monitor(ctx, p, version, check, func(s string) { g.status.Store(s) })
-	ticker := time.NewTicker(time.Second)
-	defer ticker.Stop()
-	for {
-		select {
-		case <-ctx.Done():
-			return false, nil
-		case <-ticker.C:
-			if g.status.Load() == "ready" {
-				time.Sleep(8 * time.Second)
-				return false, nil
-			}
-			if time.Now().Unix()-g.last.Load() > 60 {
-				return false, nil
-			}
-		}
+	if !codex {
+		p.Codex = ""
 	}
+	go monitor(ctx, p, version, check, func(s string) { g.status.Store(s) })
+	return false, runGuide(h, "/"+token+"/")
 }

@@ -21,7 +21,7 @@ MAC = DIST / "LutraDesign-macOS-Universal.zip"
 def compile_for(system, arch, dest):
     env = dict(os.environ, GOOS=system, GOARCH=arch, CGO_ENABLED="0")
     flags = "-s -w" + (" -H=windowsgui" if system == "windows" else "")
-    subprocess.run(["go", "build", "-mod=readonly", "-trimpath", "-buildvcs=false",
+    subprocess.run(["go", "build", "-mod=readonly", "-tags=production,purego", "-trimpath", "-buildvcs=false",
                     "-ldflags", flags, "-o", str(dest), "./cmd/lutradesign"], env=env, check=True)
 
 
@@ -46,13 +46,16 @@ def universal():
 
 def notices():
     fmt = "{{if .Module}}{{.Module.Path}}|{{.Module.Dir}}{{end}}"
-    rows = subprocess.check_output(["go", "list", "-deps", "-f", fmt, "./cmd/lutradesign"],
-                                   env=dict(os.environ, GOOS="windows", GOARCH="amd64", CGO_ENABLED="0"),
-                                   encoding="utf-8")
+    rows = set()
+    for system, arch in (("windows", "amd64"), ("darwin", "amd64"), ("darwin", "arm64")):
+        deps = subprocess.check_output(
+            ["go", "list", "-tags=production,purego", "-deps", "-f", fmt, "./cmd/lutradesign"],
+            env=dict(os.environ, GOOS=system, GOARCH=arch, CGO_ENABLED="0"), encoding="utf-8")
+        rows.update(deps.splitlines())
     goroot = subprocess.check_output(["go", "env", "GOROOT"], encoding="utf-8").strip()
     entries = ["Go\n" + (Path(goroot) / "LICENSE").read_text(encoding="utf-8")]
     entries.append((ROOT / "internal/figma/NOTICE.txt").read_text(encoding="utf-8"))
-    for row in sorted(set(rows.splitlines())):
+    for row in sorted(rows):
         name, _, folder = row.partition("|")
         if not name or name == "lutradesign":
             continue

@@ -232,7 +232,7 @@ func main() {
 		notify("已移除 LutraDesign 配置。已打开的会话可能暂时保留旧工具。")
 	default:
 		manifest := filepath.Join(paths.PluginDir(), "manifest.json")
-		ready, guideErr := desktop.Guide(paths, version)
+		ready, guideErr := desktop.Guide(paths, version, guideConfig(paths, "serve"), true)
 		if guideErr == nil {
 			if ready {
 				notify("已连接 LutraDesign Local " + version + "。直接在 Codex 里描述设计需求即可。")

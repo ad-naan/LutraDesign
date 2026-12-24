@@ -1,80 +1,111 @@
 <!doctype html>
 <html lang="zh-CN">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>连接 LutraDesign</title>
+<title>连接中心 · LutraDesign</title>
 <style nonce="{{.Nonce}}">
-*{box-sizing:border-box}body{margin:0;background:#f2f4f0;color:#142e29;font:16px/1.6 -apple-system,BlinkMacSystemFont,"Microsoft YaHei",sans-serif}
-main{width:min(620px,93vw);margin:6vh auto}header,footer{display:flex;align-items:center;gap:12px;padding:0 4px}header{margin-bottom:22px;font-weight:700;letter-spacing:-.4px;font-size:19px}
-small{margin-left:auto;font-size:13px;color:#4e675e;font-weight:500}b{width:36px;height:36px;display:grid;place-items:center;background:#153e36;color:#cbfa74;border-radius:10px;font-size:23px}
-article{background:white;border:1px solid #dfe6df;border-radius:24px;padding:clamp(22px,5vw,40px);box-shadow:0 14px 45px #132f2810}
-h1{font-size:clamp(24px,4vw,32px);line-height:1.3;letter-spacing:-1px;margin:9px 0 16px}h2{font-size:18px;margin:0 0 6px}
-p{margin:0 0 14px;color:#4f635f}section{border-top:1px solid #e7ede9;padding-top:22px;margin-top:22px}section:last-child p:last-child{margin:0}
-#label{font-size:14px;font-weight:600;color:#356b59}#label:before{content:"";display:inline-block;background:#f4a229;border-radius:50%;width:9px;height:9px;margin:0 8px 1px 0}body.done #label:before{background:#26935c}
-button{border:0;background:#16483c;color:white;font:inherit;font-weight:600;cursor:pointer;border-radius:10px;padding:12px 20px;width:100%}button:hover{background:#235948}
-button:focus-visible{outline:3px solid #78ba9a;outline-offset:4px}kbd{display:inline-block;background:#f1f5f2;font:14px system-ui;border:1px solid #d3e1d8;border-radius:6px;padding:2px 6px}
-
-#paste{margin-top:14px}footer{font-size:13px;color:#516960;margin-top:16px}input{margin-top:10px;width:100%;padding:10px}strong{color:#153e36}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html{color-scheme:only light;background:#fff}
+body{background:#fff}
+body{margin:0;min-height:100vh;color:#101119;font:clamp(10px,min(1.425vw,1.92vh),20px)/1.35 Arial,'PingFang SC','Microsoft YaHei',sans-serif}
+main{display:flex;flex-direction:column;min-height:100vh}
+header,footer,.row,button,.track,.state,.link,.tile{display:flex;align-items:center}
+header,footer,.row{padding:0 2.3em}header{height:5.5em;border-bottom:1px solid #e4e6eb;gap:1.1em}
+strong{font-size:1.72em;letter-spacing:-.035em}button{font:inherit;border:none;background:none;color:#566073;gap:.5em;cursor:pointer;border-radius:.58em;padding:.3em;justify-content:center}
+button:hover{background:#ecf2ff;color:#005cf6}button:focus-visible{outline:3px solid #5292ff;outline-offset:3px}svg{width:1.25em;height:1.25em;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.icon{background:url('./guide-icons.png') no-repeat;background-size:21em 6em;display:block;flex:none}.logo{width:3.4em;height:3.4em;background-position:-16em 0}
+header button{font-size:1.5em;padding:.26em}.push{margin-left:auto}.row{justify-content:space-between;gap:1em}.top{height:7.85em}
+h1,h2,h3,p{margin:0}h1{font-size:3.25em;letter-spacing:.015em}#check{background:#edeff4;font-size:1.5em;font-weight:600;padding:.6em 1em;color:#404859}#check:hover{background:#dde5f4}
+.track{margin:0 2.3em;background:#ecf2fb;border:1px solid #dce5f2;border-radius:1.6em;flex:1;min-height:20.7em;justify-content:space-between;padding:0 4.85em}
+.node{width:9.2em;flex:none;text-align:center}.tile{background:white;justify-content:center;width:8.25em;height:8.25em;margin:auto;border-radius:2.05em;box-shadow:0 .3em .65em #263b6010,0 .06em .16em #263b6012}
+.agent{width:5.4em;height:5.4em}.otter{width:6em;height:6em;background-position:-5.5em 0}.figma{width:4.5em;height:6em;background-position:-11.5em 0}
+h3{font-size:1.68em;margin:.48em 0 .29em}.state{justify-content:center;gap:.42em;font-size:1.5em;color:#bd6900}.state:before{content:'';width:.76em;height:.76em;border-radius:50%;background:#fa9205}.ok .state{color:#068644}.ok .state:before{background:#04a23e}
+.link{flex:1;justify-content:center;margin:-6.65em .8em 0;background:repeating-linear-gradient(90deg,#98a5b9 0 .75em,transparent .75em 1.35em) center/100% .15em no-repeat}
+.link svg{background:#fa9106;color:#fff;border-radius:50%;width:2.2em;height:2.2em;stroke-width:2.4}.link.ok svg{background:#03a53c}.ok .clock,.link:not(.ok) .tick{display:none}
+.task{min-height:11.3em;padding-block:2em}h2{font-size:2.32em}p{color:#586275;font-size:1.64em;margin-top:.32em}
+.primary{background:linear-gradient(110deg,#0863fb,#004ef1);color:#fff;font-size:1.65em;font-weight:600;padding:.77em 1.22em;white-space:nowrap;box-shadow:0 .15em .28em #075df524}.primary:hover{background:#0045da;color:white}
+footer{min-height:5.8em;border-top:1px solid #e4e6ed;color:#626b7c;gap:1.3em}footer button,footer>span{font-size:1.48em}footer .caption{font-size:inherit}footer button{padding:.3em 0}footer i{border-left:1px solid #d1d6df;height:1.5em}
+dialog{border:0;border-radius:22px;padding:26px;color:inherit;width:min(570px,94vw);font:16px/1.65 'Microsoft YaHei',sans-serif;box-shadow:0 16px 60px #172a5033}dialog::backdrop{background:#10234452}dialog p{font-size:1em;margin:12px 0}dialog button,summary{color:#05e;cursor:pointer}dialog h2{font-size:1.3em}dialog .close{float:right}textarea,input{width:100%;border:1px solid #ccd5e4;background:#f6f9ff;padding:12px;border-radius:10px;font-size:14px}textarea{resize:vertical}details{margin-top:16px}#feedback{color:#066642}
+@media(min-width:721px){header{gap:1.75em}header strong{margin-left:-.5em}footer{gap:2.4em}.task p{font-size:1.82em}.track{padding-inline:4.9em}}
+header{--wails-draggable:drag;user-select:none}header button{--wails-draggable:no-drag}
+@media(max-width:720px){header,footer,.row{padding-inline:1.5em}.track{padding:0 1em;margin:0 1em}.link{margin-inline:0}.task{flex-direction:column;align-items:stretch;gap:1.6em}h1{font-size:2.6em}.top{height:8em}footer{gap:1em}footer span{font-size:1.25em}header{gap:.6em}.node{width:8em}.tile{width:7.6em;height:7.6em}h3{font-size:1.55em}.state{font-size:1.36em}}
+@media(max-width:365px){.track{font-size:8.6px}header{gap:.25em}header button{font-size:1.25em}footer{font-size:9px}}
 </style>
 <main>
-<header><b aria-hidden="true">L</b> LutraDesign <small>本机安装 · {{.Version}}</small></header>
-<article>
-<div role="status" aria-live="polite"><div id="label">正在检查连接</div>
-<h1 id="title">打开 Codex 和 Figma 桌面版</h1>
-<p id="hint">在 Figma 中打开要使用的设计文件，保持窗口开启。</p></div>
-<section id="verify"><h2>在 Codex 中核对文件</h2>
-<p id="prompt">用 LutraDesign 检查连接，告诉我当前文件、页面和选区，先不修改。</p>
-<button id="try">复制核对指令</button>
-<input hidden id="manual" aria-label="核对指令" readonly>
-<p id="success" hidden>确认 Codex 返回的文件、页面和选区都正确后，再提出设计需求。</p>
-</section>
-<div id="setup">
-{{if .Mac}}<p>如系统询问，请允许 LutraDesign 使用辅助功能和自动化，以便操作 Figma 插件菜单。</p>{{end}}
-<details id="steps"><summary>手动导入或更新插件</summary>
-<section>
-<h2>导入插件清单</h2>
-<p id="first">已导入当前版本？直接跳到「运行 LutraDesign Local」。</p>
-<p>在 Figma 左上角菜单选择 <strong>Plugins → Development → Import plugin from manifest</strong>（插件 → 开发 → 从清单导入插件）。</p>
-<button id="copy">复制插件位置</button>
-<input hidden id="path" aria-label="插件位置" readonly value="{{.Manifest}}">
-
-<p id="paste">{{if .Mac}}在文件窗口按 <kbd>⌘ ⇧ G</kbd>，再按 <kbd>⌘ V</kbd>，回车后点「打开」。{{else}}在文件窗口点「文件名」，按 <kbd>Ctrl V</kbd>，再按 <kbd>Enter</kbd>。{{end}}</p>
-</section>
-<section><h2>运行 LutraDesign Local</h2>
-<p>按 {{if .Mac}}<kbd>⌘ /</kbd>{{else}}<kbd>Ctrl /</kbd>{{end}} 搜索 <strong>LutraDesign Local</strong> 并运行，保持小窗口开启。此页会自动确认连接。</p></section>
-</details></div>
-
-</article>
-<footer id="foot">检测仅在本机进行。此页不会读取设计稿或选区。</footer>
+<header><i class="icon logo"></i><strong>LutraDesign</strong>
+<button class="push" id="settings" aria-label="连接设置"><svg viewBox="0 0 24 24"><path d="M10 2h4l1 2.6 2 .9 2.6-.6 2 3.5-1.8 2v3.2l1.8 2-2 3.5-2.6-.6-2 .9L14 22h-4l-1-2.6-2-.9-2.6.6-2-3.5 1.8-2v-3.2l-1.8-2 2-3.5 2.6.6 2-.9z"/><circle cx="12" cy="12" r="3.5"/></svg></button>
+<button id="min" aria-label="最小化"><svg viewBox="0 0 24 24"><path d="M4 12h16"/></svg></button>
+<button id="max" aria-label="最大化或还原"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/></svg></button>
+<button id="exit" aria-label="关闭"><svg viewBox="0 0 24 24"><path d="M4 4l16 16M4 20L20 4"/></svg></button></header>
+<div class="row top"><h1>连接中心</h1><button id="check"><svg viewBox="0 0 24 24"><path d="M2 12h5l4-10 3 20 3-10h5"/></svg>连接诊断</button></div>
+<div class="track" aria-live="polite">
+<div class="node" id="client"><div class="tile"><i class="icon agent"></i></div><h3>智能体</h3><div class="state" id="agent">待核对</div></div>
+<div class="link" id="left"><svg viewBox="0 0 24 24"><path class="tick" d="M6 12l4 4 8-8"/><path class="clock" d="M12 6v6l4 2"/></svg></div>
+<div class="node" id="local"><div class="tile"><i class="icon otter"></i></div><h3>本地服务</h3><div class="state" id="service">检测中</div></div>
+<div class="link" id="right"><svg viewBox="0 0 24 24"><path class="tick" d="M6 12l4 4 8-8"/><path class="clock" d="M12 6v6l4 2"/></svg></div>
+<div class="node" id="plugin"><div class="tile"><i class="icon figma"></i></div><h3>Figma</h3><div class="state" id="label">待连接</div></div>
+</div>
+<div class="row task"><div role="status"><h2 id="title">正在检查连接</h2><p id="hint">请保持智能体客户端开启。</p></div>
+<button class="primary" id="primary"><svg viewBox="0 0 24 24"><path d="M3 19V5a1 1 0 011-1h5l3 3h8a1 1 0 011 1v2M3 19l3-8h16l-3 9H4z"/></svg><span id="action">查看配置</span></button></div>
+<footer><button id="configBtn">通用 MCP</button><i></i><button id="copyConfig"><svg viewBox="0 0 24 24"><rect x="4" y="6" width="13" height="16" rx="3"/><path d="M8 6V5a3 3 0 013-3h7a3 3 0 013 3v11a3 3 0 01-3 3"/></svg><span id="copyText" class="caption">复制配置</span></button><span class="push">v{{.Version}}</span></footer>
 </main>
+<dialog id="panel"><button class="close" id="closePanel">关闭</button>
+<section id="config"><h2>通用 MCP 配置</h2><p>在智能体中添加本地 stdio 服务。只合并 mcpServers.lutradesign，保留其他服务。保存后重新加载客户端。</p><textarea readonly rows="9" id="json" aria-label="MCP 配置">{{.Config}}</textarea><button id="copyJson">复制配置</button><button id="program">复制程序路径</button><input hidden readonly id="command" aria-label="程序路径"></section>
+<section id="diagnosis"><h2>连接诊断</h2><p id="report"></p><p>本页只检测本地服务和插件。把下方指令发给智能体，核对它是否能访问目标文件。</p>
+<p id="prompt">用 LutraDesign 检查连接，告诉我当前文件、页面和选区，先不修改。</p><button id="try">复制核对指令</button><input hidden readonly id="manual" aria-label="核对指令"><p id="success" hidden>确认返回的文件、页面和选区正确后，再提出设计需求。</p>
+<div id="setup"><details id="steps"><summary>手动导入或更新插件</summary><p id="first">已导入当前版本？直接运行 LutraDesign Local。</p><p>在 Figma 桌面版打开设计文件，选择 Plugins → Development → Import plugin from manifest，选择插件目录中的 manifest.json。</p><button id="copy">复制插件位置</button><input hidden readonly id="path" aria-label="插件位置" value="{{.Manifest}}">
+<p>{{if .Mac}}按 ⌘ ⇧ G，再按 ⌘ V 粘贴路径，回车后点「打开」。如系统询问，请允许辅助功能和自动化。{{else}}在文件名栏按 Ctrl V 粘贴路径，再按 Enter。{{end}}</p><p>按 {{if .Mac}}⌘ /{{else}}Ctrl /{{end}} 搜索并运行 LutraDesign Local，保持插件窗口开启。</p></details></div></section>
+<p id="feedback" role="status"></p></dialog>
+<script type="module" nonce="{{.Nonce}}" src="/wails/runtime.js"></script>
 <script nonce="{{.Nonce}}">
 const $=id=>document.getElementById(id);
-async function copy(btn,text,input){
- input.value=text;input.hidden=false;input.select();
- btn.textContent='已选中，可按 {{if .Mac}}⌘ C{{else}}Ctrl C{{end}} 复制';
- try{await navigator.clipboard.writeText(text);input.hidden=true;btn.textContent='已复制';}
- catch{/* 保留已选中的文本，供手动复制。 */}
+function panel(config){
+ $('config').hidden=!config;$('diagnosis').hidden=config;$('feedback').textContent='';
+ if(!$('panel').open)$('panel').showModal();
 }
-$('copy').onclick=()=>copy($('copy'),$('path').value,$('path'));
-$('try').onclick=()=>copy($('try'),$('prompt').textContent,$('manual'));
+$('settings').onclick=$('configBtn').onclick=()=>panel(true);
+$('check').onclick=()=>panel(false);
+$('closePanel').onclick=()=>$('panel').close();
+$('min').onclick=()=>window.wails.Window.Minimise();
+$('max').onclick=()=>window.wails.Window.ToggleMaximise();
+$('exit').onclick=()=>window.wails.Window.Close();
+async function copy(id,config=false){
+ const input=$(id);
+ try{await navigator.clipboard.writeText(input.value);if(id!=='json')input.hidden=true;
+ if($('panel').open)$('feedback').textContent='已复制';else $('copyText').textContent='已复制';
+ }catch{if(!$('panel').open&&$('panel').showModal)panel(config);input.hidden=false;input.select();$('feedback').textContent='已选中，请按 {{if .Mac}}⌘ C{{else}}Ctrl C{{end}} 复制';}
+}
+$('copy').onclick=()=>copy('path');
+$('try').onclick=()=>{$('manual').value=$('prompt').textContent;return copy('manual')};
+$('copyConfig').onclick=$('copyJson').onclick=()=>copy('json',true);
+$('program').onclick=()=>{$('command').value=JSON.parse($('json').value).mcpServers.lutradesign.command;return copy('command',true)};
 const steps={
- connecting:['1/3 · 正在连接 Codex','打开 Codex 桌面版','在 Figma 桌面版打开目标设计文件，保持窗口开启。'],
- unavailable:['1/3 · Codex 暂未连接','确认 Codex 桌面版已打开','安装器会自动重试。如果一直未连接，请重新启动 Codex，再运行安装包中的 03 检查连接。'],
- waiting:['2/3 · 等待插件','打开设计文件，回到 Codex','在 Figma 桌面版打开目标文件，再把下方指令发给 Codex，它会尝试连接插件。若没有反应，请展开手动步骤。'],
- outdated:['2/3 · 检测到旧版插件','更新 Figma 插件','关闭旧版插件窗口，按下方手动步骤重新导入当前清单并运行插件。'],
- ready:['3/3 · 插件已连接','确认连接的是目标文件','保持插件窗口开启。把下方指令发给 Codex，检查它看到的内容。'],
- expired:['本次检测已结束','请在 Codex 中核对连接','本页已停止刷新。也可以双击安装包中的 03，单独检查本地服务和插件。']
+ connecting:['待连接','正在检查连接','请保持智能体客户端开启。','查看配置'],
+ unavailable:['待连接','连接智能体','添加本地 MCP 服务，保存后重新加载客户端。','查看配置'],
+ waiting:['待连接','连接 Figma','在 Figma 桌面端导入并运行插件。','打开插件目录'],
+ outdated:['需更新','更新 Figma 插件','关闭旧插件，重新导入清单并运行。','打开插件目录'],
+ ready:['已连接','核对设计文件','请在智能体中确认当前文件、页面和选区。','核对连接'],
+ expired:['待连接','检测中断','正在重试，请保持客户端开启。','查看配置']
 };
 let previous;
+$('primary').onclick=async()=>{
+ if(previous==='ready')return panel(false);
+ if(!['waiting','outdated'].includes(previous))return panel(true);
+ $('steps').open=true;panel(false);
+ try{const res=await fetch('./folder',{method:'POST',headers:{'X-Guide':'{{.Nonce}}'}});if(!res.ok)throw Error()}
+ catch{$('feedback').textContent='未能打开目录，请复制插件位置并手动导入。'}
+};
 function show(state){
  if(previous===state)return;
- const [label,title,hint]=steps[state];
- $('label').textContent=label;$('title').textContent=title;$('hint').textContent=hint;
- $('verify').hidden=!['waiting','ready','expired'].includes(state);
- $('success').hidden=state!=='ready';
- $('setup').hidden=state==='ready'||state==='expired';
- $('first').hidden=state==='outdated';
+ const [label,title,hint,action]=steps[state];
+ const ready=state==='ready',running=ready||state==='waiting'||state==='outdated';
+ $('label').textContent=label;$('title').textContent=title;$('hint').textContent=hint;$('action').textContent=action;
+ $('service').textContent=running?'运行中':state==='connecting'?'检测中':state==='expired'?'重试中':'未启动';
+ $('agent').textContent=running?'待核对':'待连接';
+ $('local').className=running?'node ok':'node';$('plugin').className=ready?'node ok':'node';
+ $('right').className=ready?'link ok':'link';
+ $('report').textContent='本地服务：'+$('service').textContent+' · Figma：'+label+'。'+hint;
+ $('success').hidden=!ready;$('setup').hidden=ready;$('first').hidden=state==='outdated';
  if(state==='outdated')$('steps').open=true;
- if(state==='ready')document.body.classList.add('done');
  previous=state;
 }
 let failures=0;
@@ -82,13 +113,8 @@ async function update(){
  try{
   const res=await fetch('./state',{cache:'no-store'});
   if(!res.ok)throw Error();
-  const {state}=await res.json();
-  show(state);
-  failures=0;
-  if(state==='ready')return;
- }catch{
-  if(++failures>=5){show('expired');return}
- }
+  const {state}=await res.json();show(state);failures=0;
+ }catch{if(++failures>=5){show('expired')}}
  setTimeout(update,1000);
 }
 update();

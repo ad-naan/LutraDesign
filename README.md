@@ -50,7 +50,9 @@
 
 初始规则为空，不分发私有字体。使用 Figma 当前可用字体。可通过 `lutradesign_rules` 和 `lutradesign_release` 维护及分享规范。参阅 [Skill](internal/setup/SKILL.md)、[规范管理](internal/setup/references/rules.md) 和 [字体指南](internal/setup/references/typography.md)。
 
-在本目录下使用 Go、Python 3 和 Node.js 进行开发。已包含插件依赖的构建结果；修改 `crypto.mjs` 后先运行 `npm ci` 和 `npm run bundle`。在 Windows 或 macOS 上构建及测试：
+连接中心使用 Wails v3 独立窗口（Windows 需 WebView2，macOS 使用系统 WebKit），不打开浏览器。双击安装器，完成通用 MCP 安装或在已安装时选择「查看配置」即可打开。关闭窗口不会停止智能体启动的 stdio 服务。命令行安装和检查仍输出文本。
+
+在本目录下使用 Go 1.26+、Python 3 和 Node.js 进行开发。已包含插件依赖的构建结果；修改 `crypto.mjs` 后先运行 `npm ci` 和 `npm run bundle`。在 Windows 或 macOS 上构建及测试：
 
 ```sh
 go test ./...

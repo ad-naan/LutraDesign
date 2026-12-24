@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"runtime"
 
+	"lutradesign/internal/desktop"
 	"lutradesign/internal/setup"
 )
 
@@ -36,7 +37,21 @@ func installLocal(p setup.Paths) {
 	showLocal(p)
 }
 
+func guideConfig(p setup.Paths, mode string) string {
+	server := serverConfig(p, mode)
+	if mode == "serve" && os.Getenv("CODEX_HOME") != "" {
+		server["env"] = map[string]string{"CODEX_HOME": p.Codex}
+	}
+	data, _ := json.MarshalIndent(map[string]any{"mcpServers": map[string]any{"lutradesign": server}}, "", "  ")
+	return string(data)
+}
+
 func showLocal(p setup.Paths) {
+	config := guideConfig(p, "mcp")
+	if _, err := desktop.Guide(p, version, config, false); err == nil {
+		return
+	}
+	// Keep the native clipboard flow if the desktop window cannot be launched.
 	text := "通用 MCP 已安装，客户端连接待确认。\n\n在智能体客户端添加本地服务：\n类型：stdio\n名称：lutradesign\n程序：" + p.Router() + "\n参数：mcp\n\n使用 JSON 时只合并 mcpServers.lutradesign，保留其他服务。"
 	choice := localChoice(text, "复制 JSON", "复制程序路径")
 	if choice == 0 {
@@ -44,7 +59,7 @@ func showLocal(p setup.Paths) {
 	}
 	data := []byte(p.Router())
 	if choice == 1 {
-		data, _ = json.MarshalIndent(map[string]any{"mcpServers": map[string]any{"lutradesign": serverConfig(p, "mcp")}}, "", "  ")
+		data = []byte(config)
 	}
 	cmd := exec.Command("/usr/bin/pbcopy")
 	if runtime.GOOS == "windows" {
