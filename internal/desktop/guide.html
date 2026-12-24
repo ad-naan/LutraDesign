@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>连接 LutraDesign</title>
+<style nonce="{{.Nonce}}">
+*{box-sizing:border-box}body{margin:0;background:#f2f4f0;color:#142e29;font:16px/1.6 -apple-system,BlinkMacSystemFont,"Microsoft YaHei",sans-serif}
+main{width:min(620px,93vw);margin:6vh auto}header,footer{display:flex;align-items:center;gap:12px;padding:0 4px}header{margin-bottom:22px;font-weight:700;letter-spacing:-.4px;font-size:19px}
+small{margin-left:auto;font-size:13px;color:#4e675e;font-weight:500}b{width:36px;height:36px;display:grid;place-items:center;background:#153e36;color:#cbfa74;border-radius:10px;font-size:23px}
+article{background:white;border:1px solid #dfe6df;border-radius:24px;padding:clamp(22px,5vw,40px);box-shadow:0 14px 45px #132f2810}
+h1{font-size:clamp(24px,4vw,32px);line-height:1.3;letter-spacing:-1px;margin:9px 0 16px}h2{font-size:18px;margin:0 0 6px}
+p{margin:0 0 14px;color:#4f635f}section{border-top:1px solid #e7ede9;padding-top:22px;margin-top:22px}section:last-child p:last-child{margin:0}
+#label{font-size:14px;font-weight:600;color:#356b59}#label:before{content:"";display:inline-block;background:#f4a229;border-radius:50%;width:9px;height:9px;margin:0 8px 1px 0}body.done #label:before{background:#26935c}
+button{border:0;background:#16483c;color:white;font:inherit;font-weight:600;cursor:pointer;border-radius:10px;padding:12px 20px;width:100%}button:hover{background:#235948}
+button:focus-visible{outline:3px solid #78ba9a;outline-offset:4px}kbd{display:inline-block;background:#f1f5f2;font:14px system-ui;border:1px solid #d3e1d8;border-radius:6px;padding:2px 6px}
+
+#paste{margin-top:14px}footer{font-size:13px;color:#516960;margin-top:16px}input{margin-top:10px;width:100%;padding:10px}strong{color:#153e36}
+</style>
+<main>
+<header><b>W</b> LutraDesign <small>本机安装 · {{.Version}}</small></header>
+<article>
+<div role="status" aria-live="polite"><div id="label">正在检查连接</div>
+<h1 id="title">打开设计文件，回到 Codex</h1>
+<p id="hint">在 Figma 桌面版打开目标文件，然后在 Codex 说出设计需求。LutraDesign 会尝试自动连接。</p></div>
+<div id="setup">
+{{if .Mac}}<p>如系统询问，请允许 LutraDesign 使用辅助功能和自动化，以便操作 Figma 插件菜单。</p>{{end}}
+<details><summary>自动连接遇到问题？查看手动步骤</summary>
+<section id="first">
+<h2>首次使用，导入一次插件</h2>
+<p>在 Figma 左上角菜单选择 <strong>Plugins → Development → Import plugin from manifest</strong>（插件 → 开发 → 从清单导入插件）。</p>
+<button id="copy">复制插件位置</button>
+<input hidden id="path" aria-label="插件位置" readonly value="{{.Manifest}}">
+
+<p id="paste">{{if .Mac}}在文件窗口按 <kbd>⌘ ⇧ G</kbd>，再按 <kbd>⌘ V</kbd>，回车后点「打开」。{{else}}在文件窗口点「文件名」，按 <kbd>Ctrl V</kbd>，再按 <kbd>Enter</kbd>。{{end}}</p>
+</section>
+<section><h2>运行 LutraDesign Local</h2>
+<p>按 {{if .Mac}}<kbd>⌘ /</kbd>{{else}}<kbd>Ctrl /</kbd>{{end}} 搜索 <strong>LutraDesign Local</strong> 并运行，保持小窗口开启。此页会自动确认连接。</p></section>
+</details></div>
+<section id="success"><h2>在 Codex 里试一句</h2>
+<p id="prompt">用 LutraDesign 在当前页面做一张春季摄影展海报，再出一个方形版本，保留可编辑文字。</p>
+<button id="try">复制示例需求</button></section>
+</article>
+<footer id="foot">检测仅在本机进行。此页不会读取设计稿或选区。</footer>
+</main>
+<script nonce="{{.Nonce}}">
+const $=id=>document.getElementById(id);
+async function copy(btn,text){
+ try{await navigator.clipboard.writeText(text);btn.textContent='已复制';}
+ catch{const input=$('path');input.value=text;input.hidden=false;btn.after(input);input.select();btn.textContent='已选中，请按 {{if .Mac}}⌘ C{{else}}Ctrl C{{end}} 复制'}
+}
+$('copy').onclick=()=>copy($('copy'),$('path').value);
+$('try').onclick=()=>copy($('try'),$('prompt').textContent);
+let failures=0;
+async function update(){
+ try{
+  const res=await fetch('./state',{cache:'no-store'});
+  if(!res.ok)throw Error();
+  const {state}=await res.json();failures=0;
+  const done=state==='ready';
+  $('label').textContent=({ready:'连接成功',waiting:'Codex 已就绪，等待插件',outdated:'检测到旧版插件',connecting:'正在连接 Codex',unavailable:'暂未连接 Codex，正在重试'})[state]||'正在检查';
+  $('first').hidden=state==='outdated';
+  $('hint').textContent=state==='outdated'?'请关闭旧版插件小窗口，再在 Codex 中描述需求。':state==='unavailable'?'请确认已安装并打开 Codex 桌面版。安装器会自动重试。':'在 Figma 桌面版打开目标文件，再在 Codex 说出设计需求。LutraDesign 会尝试自动连接。';
+  if(done){
+   document.body.classList.add('done');$('setup').hidden=true;$('success').hidden=false;
+   $('title').textContent='可以开始设计了';
+   $('hint').textContent='保持插件窗口开启，回到 Codex 直接描述需求。做语言副本时，可以直接描述模板或说出画板名。';
+   $('foot').textContent='可以关闭本页。下次打开设计文件后，直接在 Codex 描述需求。';return;
+  }
+ }catch{
+  if(++failures>=5){$('label').textContent='本次检测已结束';$('hint').textContent='可在 Codex 中说「用 LutraDesign 检查连接」。重新打开安装器可再次检查。';return}
+ }
+ setTimeout(update,1000);
+}
+update();
+</script>
+</html>

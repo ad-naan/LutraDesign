@@ -1,0 +1,28 @@
+LutraDesign {version}  |  Figma 桌面版 × 本地智能体
+
+完整解压，使用与系统对应的程序：{installer}。无须 Go、Node、Figma API 密钥或额外字体。程序未做发布者签名或 Apple 公证，请先核实来源并遵守设备管理要求。
+
+完整解压后，Windows 双击 .cmd，macOS 双击 .command。Team 包中只运行对应系统的入口。
+
+01 安装智能体连接器：默认通用模式。将输出的 MCP 配置合并到智能体客户端并刷新工具列表。已有 Codex 版可直接共用，首次使用 Codex 自动配置请跳过 01，改用包内的 .exe 或 .app。
+02 打开 Figma 插件目录：插件含本机配对数据，安装后才生成，请勿转发。打开 Figma 桌面版设计文件，在“插件 → 开发 → 从清单导入插件”选择此处的 manifest.json，运行 LutraDesign Local 并保持窗口打开。已导入则直接运行。
+03 检查连接：分别确认本地 MCP 和 Figma 插件状态，不修改设计稿。最后请在智能体里说“用 LutraDesign 告诉我当前页面和选区，先不修改”，验证客户端也已接入。
+
+手动安装与维护：任选一种模式，不要在同一台机器上同时导入两个模式的同名插件。
+
+A. Codex 用户：双击程序，按提示安装。在 Figma 桌面版中打开有权编辑的设计文件，然后在 Codex 里说“用 LutraDesign 检查连接，只告诉我当前页面和选区”。再次运行安装器可修复或卸载。
+已有 Codex 安装时，其他智能体可直接共用此安装，不要再运行 mcp-setup。选择 stdio，程序填用户目录下 .codex/lutradesign/current 的绝对路径（Windows 加 .exe），参数填 serve。如果自定义过 CODEX_HOME，请替换 .codex 路径并给客户端传递相同的 CODEX_HOME。
+
+B. 其他支持本地 stdio MCP 的智能体：无需安装 Codex。进入解压目录，在终端执行一条命令：
+Windows PowerShell：
+.\LutraDesign-Windows-x64.exe mcp-setup | Out-Host
+macOS 终端：
+./LutraDesign.app/Contents/MacOS/LutraDesign mcp-setup
+
+将输出 JSON 的 mcpServers.lutradesign 合并到客户端配置，保留已有服务。表单式客户端选择 stdio，名称 lutradesign，程序使用输出的 command 绝对路径，参数仅填 mcp。刷新工具列表。客户端若支持 Skill，可加载打印的 SKILL.md 所在目录。私有配置位于用户目录的 .lutradesign 下。更新时用新版重复以上步骤。卸载时先移除客户端条目，再将上面的 mcp-setup 改成 mcp-remove 执行，保留规范及导出文件。
+
+在 Figma 桌面版打开设计文件，请智能体先查 lutradesign_status，再用 lutradesign_connect 和 lutradesign_selection 核对文件和选区。若无法自动导入，选择“插件 → 开发 → 从清单导入插件”，选安装输出的 manifest.json，运行 LutraDesign Local 并保留窗口。macOS 可能需要辅助功能或自动化权限。
+
+示例：保留原稿，给这张画板做一份英文副本，预览后导出 PNG。
+
+设计内容可能交给所选智能体服务处理。只处理获授权的文件，不要分享个人配对目录。图片可放在用户目录的 Downloads/LutraDesign；导出也在这里。没有内置团队规范或字体包。完整 Team.zip 支持再次打包程序与规范，单平台包支持发布规范更新。只从可信来源安装程序。

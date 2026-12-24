@@ -1,0 +1,69 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<style>
+body{margin:14px 16px;font:12px/1.5 system-ui,sans-serif;color:var(--figma-color-text,#172532)}
+header{display:flex;align-items:center;gap:8px;font-weight:600}
+i{background:#dd9532;width:8px;height:8px;border-radius:50%}
+p{margin:6px 0 0;color:var(--figma-color-text-secondary,#576472);overflow-wrap:anywhere}
+button{border:0;border-radius:6px;padding:6px 10px;margin-left:auto;background:var(--figma-color-bg-secondary,#e6ebef);color:inherit;cursor:pointer}
+</style>
+<header><i></i><span>正在连接本机</span><button>暂停</button></header>
+<p>保持此窗口打开，在智能体中提出设计需求。</p>
+<script>
+/*__CRYPTO__*/
+const hex=bytes=>Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('');
+const random=()=>hex(crypto.getRandomValues(new Uint8Array(16)));
+const session=random(),{sign,seal}=wdCrypto.pair('__PAIR__');
+const label=document.querySelector("span"), led=document.querySelector("i"), button=document.querySelector("button"), note=document.querySelector("p");
+let paused=false,busy=null,paired=null;
+const clients=__PORTS__.map(port=>({port,last:0,reply:null,error:""}));
+function show(s,up=false){label.textContent=s;led.style.background=up?'#1fa674':'#dd9532'}
+function refresh(){
+ if(paused)return show("已暂停");
+ if(busy)return show("处理中",true);
+ if(clients.some(c=>Date.now()-c.last<6000))return show('已连接本机服务 · __WD_VERSION__',true);
+ show(paired?'等待下次设计请求 · 自动唤醒':clients.map(c=>c.error).find(Boolean)||'等待智能体调用');
+}
+button.onclick=()=>{paused=!paused;button.textContent=paused?'继续':'暂停';refresh()};
+window.onmessage=({data})=>{
+ // Desktop may relay the event without a parent Window reference. Match the random 192-bit job ID.
+ if(!busy||data?.pluginMessage?.id!==busy.id)return;
+ busy.client.reply=data.pluginMessage;busy=null;
+ note.textContent=data.pluginMessage.error||'已完成。可继续在智能体中操作当前选区。';
+ refresh();
+};
+async function poll(client){
+ let delay=400;
+ try{
+  if(!client.reply&&paired&&paired!==client&&Date.now()-paired.last<5000){delay=1200;return}
+  if((busy||paused)&&!client.reply)return;
+  const stamp=Math.floor(Date.now()/1000)+'.'+random();
+  const body=seal(stamp,{session,protocol:2,version:"__WD_VERSION__",reply:client.reply});
+  const signature=hex(sign('poll:'+stamp,body));
+  const controller=new AbortController(), timer=setTimeout(()=>controller.abort(),10000);
+  let r;
+  try{
+   r=await fetch("http://localhost:"+client.port+"/v1/exchange",{
+     method:"POST",headers:{"Content-Type":"application/octet-stream","X-LutraDesign":signature,"X-LutraDesign-Stamp":stamp},
+     body,signal:controller.signal,redirect:'error',credentials:'omit'
+   });
+  }finally{clearTimeout(timer)}
+  if(!r.ok){
+   client.error=r.status===409?'等待可用的本机连接':r.status===403?'请检查插件配对':'连接中断';
+   if(r.status===409&&client.reply){client.reply=null;note.textContent='连接已更换，请先核对画板。'}
+   client.last=0;delay=1600;return
+  }
+  const payload=await r.arrayBuffer();
+  if(r.headers.get('X-LutraDesign')!==hex(sign('job:'+stamp,payload))){client.error='本机服务验证失败';client.last=0;delay=1600;return}
+  client.reply=null;client.last=Date.now();client.error="";paired=client;
+  const job=JSON.parse(new TextDecoder().decode(payload));
+  if(job.id){
+   if(paused||busy){client.reply={id:job.id,error:paused?'插件已暂停':'正在处理另一项操作，请稍后再试'};return}
+   const jobId=job.id;
+   busy={id:jobId,client};parent.postMessage({pluginMessage:job},"*");
+   setTimeout(()=>{if(busy?.id===jobId){note.textContent="任务超时，请核对画板并重新打开插件。"}},41000);
+  }
+ }catch{client.error="";if(paired===client)paired=null;delay=1500}
+ finally{refresh();setTimeout(()=>poll(client),delay)}
+}
+clients.forEach(client=>poll(client));
+</script></html>

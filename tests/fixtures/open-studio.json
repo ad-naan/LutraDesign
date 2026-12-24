@@ -1,0 +1,62 @@
+{
+  "source": {
+    "url": "wd://0123456789abcdef0123456789abcdef/2:2",
+    "pageId": "0:1",
+    "name": "Open Studio"
+  },
+  "locales": [
+    "en",
+    "th"
+  ],
+  "rows": [
+    {
+      "id": "2:4",
+      "text": "OPEN STUDIO",
+      "translations": {
+        "en": "OPEN STUDIO",
+        "th": "OPEN STUDIO"
+      }
+    },
+    {
+      "id": "2:5",
+      "text": "18 DEC   /   14:00",
+      "translations": {
+        "en": "18 DEC   /   14:00",
+        "th": "18 DEC   /   14:00"
+      }
+    },
+    {
+      "id": "2:7",
+      "text": "你好，{name}",
+      "translations": {
+        "en": "Hi, {name}",
+        "th": "สวัสดี {name}"
+      }
+    },
+    {
+      "id": "2:8",
+      "text": "周五，一起来聊聊字体设计。",
+      "translations": {
+        "en": "Let’s talk type design this Friday.",
+        "th": "วันศุกร์นี้ มาคุยเรื่องการออกแบบตัวอักษรกัน"
+      }
+    },
+    {
+      "id": "2:11",
+      "text": "查看日程",
+      "translations": {
+        "en": "Schedule",
+        "th": "ดูกำหนดการ"
+      }
+    },
+    {
+      "id": "2:12",
+      "text": "LutraDesign",
+      "translations": {
+        "en": "LutraDesign",
+        "th": "LutraDesign"
+      }
+    }
+  ],
+  "adaptFonts": true
+}
