@@ -149,7 +149,8 @@ func New(version string, h *bridge.Hub, folder, codexHome string) *mcp.Server {
 		t, e := design.PlanStyles(q)
 		return figma.Request{Session: t.FileKey, Data: map[string]any{"target": t, "pageId": q.Source.PageID, "name": q.Source.Name, "items": q.Items}}, e
 	})
-	bind(s, h, "edit", "Modify an original frame in place ONLY if requested. Audit first. Provide current revisions by edited node ID. For copies use variants.", false, func(q design.EditJob) (figma.Request, error) {
+	const review = " Inspect preview PNGs at target size for clipping, overlap, contrast, alignment and visual hierarchy. Recheck after corrections. Report any unreviewed outputs; zero warnings is not visual approval."
+	bind(s, h, "edit", "Modify an original frame in place ONLY if requested. Audit first. Provide current revisions by edited node ID. For copies use variants."+review, false, func(q design.EditJob) (figma.Request, error) {
 		p, e := design.PlanEdit(q)
 		t, _ := design.ParseTarget(q.Source.URL)
 		return figma.Request{Session: t.FileKey, Data: p}, e
@@ -167,13 +168,13 @@ func New(version string, h *bridge.Hub, folder, codexHome string) *mcp.Server {
 		}
 		return figma.Image(q, filepath.Join(codexHome, "generated_images"), folder)
 	})
-	bind(s, h, "create", "Create an editable design from scratch on the active page, without selecting a template. Pass fileKey, document and pageId from selection. List the root FRAME first, followed by named layers with parent keys. Check the resulting url via preview.", false, figma.Create)
+	bind(s, h, "create", "Create an editable design from scratch on the active page, without selecting a template. Pass fileKey, document and pageId from selection. List the root FRAME first, followed by named layers with parent keys. Before composing, choose a focal point, type scale, spacing rhythm and palette suited to the brief. For UI, use realistic content and auto layout for repeating rows. On redesign, change composition rather than just colors. Use the resulting url for preview."+review, false, figma.Create)
 	bind(s, h, "inspect", "Read original text and protected IDs in the selected frame.", true, inspect)
-	bind(s, h, "localize", "Create translated editable copies of the selected frame. Pass source.url from selection and pageId, name, rows from inspect.", false, figma.Apply)
-	bind(s, h, "audit", "Inspect layer IDs and check layout, name, typography and palette in a selected object.", true, figma.Audit)
+	bind(s, h, "localize", "Create translated editable copies of the selected frame. Pass source.url from selection and pageId, name, rows from inspect."+review, false, figma.Apply)
+	bind(s, h, "audit", "Inspect layer IDs and check layout, name, typography and palette. Review text_overlap_risk (sibling boxes) and low_contrast (estimated ratio vs minimum on plain parent fills) in preview.", true, figma.Audit)
 	bind(s, h, "library", "Read pages, components, fonts, variables and styles using local fileKey from selection.", true, figma.Library)
-	bind(s, h, "variants", "Create editable copies of selected frame. Resize, text, image fill, colors, visibility, positions and spacing. Use audited IDs.", false, figma.Copies)
-	bind(s, h, "table", "Copy selected frame using CSV/TSV rows and source text IDs.", false, figma.Table)
+	bind(s, h, "variants", "Create editable copies of selected frame. Resize, text, image fill, colors, visibility, positions and spacing. Use audited IDs."+review, false, figma.Copies)
+	bind(s, h, "table", "Copy selected frame using CSV/TSV rows and source text IDs."+review, false, figma.Table)
 	register(s, "preview", "Return a PNG of a selected layer or a copy created in this session.", true, func(ctx context.Context, q Selection) (any, error) {
 		t, err := design.ParseTarget(q.URL)
 		if err != nil {
